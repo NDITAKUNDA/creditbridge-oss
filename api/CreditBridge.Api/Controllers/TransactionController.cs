@@ -1,4 +1,5 @@
-﻿using creditbridgebackend.DataContracts;
+using creditbridgebackend.Classes;
+using creditbridgebackend.DataContracts;
 using creditbridgebackend.DataContracts.Transaction;
 using creditbridgebackend.DataContracts.User;
 using creditbridgebackend.Enums;
@@ -101,6 +102,7 @@ namespace creditbridgebackend.Controllers
                     .FirstOrDefaultAsync(t => t.Id == id && !t.IsDeleted);
 
                 if (transaction == null) return NotFound();
+                if (!AccessControl.IsSelfOrAdmin(loggedInUser, transaction.UserId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 return TransactionDto.FromEntity(transaction);
             }
@@ -430,6 +432,7 @@ namespace creditbridgebackend.Controllers
             {
                 var loggedInUser = await User.GetCurrentUserAsync(db);
                 if (loggedInUser == null) return Unauthorized();
+                if (!AccessControl.IsSelfOrAdmin(loggedInUser, userId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 months = Math.Clamp(months, 1, 24);
                 var since = DateTime.Now.AddMonths(-months);

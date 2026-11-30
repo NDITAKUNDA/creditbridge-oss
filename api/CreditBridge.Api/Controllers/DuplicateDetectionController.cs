@@ -1,3 +1,4 @@
+using creditbridgebackend.Classes;
 using creditbridgebackend.DataContracts.TransactionDuplicate;
 using creditbridgebackend.Models;
 using creditbridgebackend.Services;
@@ -46,6 +47,7 @@ namespace creditbridgebackend.Controllers
             {
                 var loggedInUser = await User.GetCurrentUserAsync(db);
                 if (loggedInUser == null) return Unauthorized();
+                if (!AccessControl.IsSelfOrAdmin(loggedInUser, userId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 var duplicates = await detection.GetDuplicatesForUserAsync(userId);
                 return duplicates.Select(TransactionDuplicateDto.FromEntity).ToList();

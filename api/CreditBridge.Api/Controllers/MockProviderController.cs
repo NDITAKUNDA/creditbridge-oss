@@ -1,3 +1,4 @@
+using creditbridgebackend.Classes;
 using creditbridgebackend.DataContracts.MockProvider;
 using creditbridgebackend.Models;
 using creditbridgebackend.Services;
@@ -62,6 +63,10 @@ namespace creditbridgebackend.Controllers
         {
             if (!ValidProviders.Contains(provider))
                 return BadRequest(new { message = $"Unknown provider '{provider}'." });
+                
+            var loggedInUser = await User.GetCurrentUserAsync(db);
+            if (loggedInUser == null) return Unauthorized();
+            if (!AccessControl.IsSelfOrAdmin(loggedInUser, userId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
             var rangeFrom = from ?? DateTime.UtcNow.AddDays(-30);
             var rangeTo = to ?? DateTime.UtcNow;
@@ -81,6 +86,7 @@ namespace creditbridgebackend.Controllers
             {
                 var loggedInUser = await User.GetCurrentUserAsync(db);
                 if (loggedInUser == null) return Unauthorized();
+                if (!AccessControl.IsSelfOrAdmin(loggedInUser, userId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 var rangeFrom = from ?? DateTime.UtcNow.AddDays(-30);
                 var rangeTo = to ?? DateTime.UtcNow;

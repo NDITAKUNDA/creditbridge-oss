@@ -1,3 +1,4 @@
+using creditbridgebackend.Classes;
 using creditbridgebackend.DataContracts.Reporting;
 using creditbridgebackend.Enums;
 using creditbridgebackend.Models;
@@ -31,6 +32,7 @@ namespace creditbridgebackend.Controllers
             {
                 var loggedInUser = await User.GetCurrentUserAsync(db);
                 if (loggedInUser == null) return Unauthorized();
+                if (!await AccessControl.CanViewCreditDataAsync(db, loggedInUser, userId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 var score = await scoring.GetCurrentScoreAsync(userId);
                 if (score == null)
@@ -80,6 +82,7 @@ namespace creditbridgebackend.Controllers
             {
                 var loggedInUser = await User.GetCurrentUserAsync(db);
                 if (loggedInUser == null) return Unauthorized();
+                if (!await AccessControl.CanViewCreditDataAsync(db, loggedInUser, userId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId && !u.IsDeleted);
                 if (user == null) return NotFound(new { message = "User not found." });
@@ -173,6 +176,7 @@ namespace creditbridgebackend.Controllers
             {
                 var loggedInUser = await User.GetCurrentUserAsync(db);
                 if (loggedInUser == null) return Unauthorized();
+                if (!AccessControl.IsSelfOrAdmin(loggedInUser, userId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 var transactions = await db.Transactions
                     .AsNoTracking()

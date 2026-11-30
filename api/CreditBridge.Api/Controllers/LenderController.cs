@@ -1,3 +1,4 @@
+using creditbridgebackend.Classes;
 using creditbridgebackend.DataContracts;
 using creditbridgebackend.DataContracts.AuditLog;
 using creditbridgebackend.DataContracts.CreditScore;
@@ -219,6 +220,7 @@ namespace creditbridgebackend.Controllers
             {
                 var loggedInUser = await User.GetCurrentUserAsync(db);
                 if (loggedInUser == null) return Unauthorized();
+                if (!AccessControl.IsAdmin(loggedInUser) && !await AccessControl.ActsForLenderAsync(db, loggedInUser, id)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 var lender = await db.Lenders.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id && !l.IsDeleted);
                 if (lender == null) return NotFound();
@@ -273,17 +275,9 @@ namespace creditbridgebackend.Controllers
 
                 // The caller must act for this lender (or be an administrator). Otherwise a user of one
                 // lender, or a borrower, could pass another lender's id and use that lender's consents.
-                var roleTitle = loggedInUser.Role?.Title ?? string.Empty;
-                var isAdmin = roleTitle.Equals("SuperAdmin", StringComparison.OrdinalIgnoreCase)
-                           || roleTitle.Equals("Admin", StringComparison.OrdinalIgnoreCase);
-                if (!isAdmin)
+                if (!AccessControl.IsAdmin(loggedInUser) && !await AccessControl.ActsForLenderAsync(db, loggedInUser, lenderId))
                 {
-                    var actsForLender = await db.LenderUsers.AsNoTracking()
-                        .AnyAsync(lu => lu.LenderId == lenderId && lu.UserId == loggedInUser.Id && lu.IsActive);
-                    if (!actsForLender)
-                    {
-                        return StatusCode(StatusCodes.Status403Forbidden, new { message = "You are not authorised to make inquiries for this lender." });
-                    }
+                    return StatusCode(StatusCodes.Status403Forbidden, new { message = "You are not authorised to make inquiries for this lender." });
                 }
 
                 var hasConsent = await _consentService.HasActiveConsentAsync(userId, lenderId, ConsentType.CreditScoreAccess);
@@ -323,6 +317,7 @@ namespace creditbridgebackend.Controllers
             {
                 var loggedInUser = await User.GetCurrentUserAsync(db);
                 if (loggedInUser == null) return Unauthorized();
+                if (!AccessControl.IsAdmin(loggedInUser) && !await AccessControl.ActsForLenderAsync(db, loggedInUser, id)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 var lender = await db.Lenders.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id && !l.IsDeleted);
                 if (lender == null) return NotFound();

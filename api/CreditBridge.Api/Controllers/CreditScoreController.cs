@@ -1,3 +1,4 @@
+using creditbridgebackend.Classes;
 using creditbridgebackend.DataContracts.CreditScore;
 using creditbridgebackend.Models;
 using creditbridgebackend.Services;
@@ -51,6 +52,7 @@ namespace creditbridgebackend.Controllers
             {
                 var loggedInUser = await User.GetCurrentUserAsync(db);
                 if (loggedInUser == null) return Unauthorized();
+                if (!await AccessControl.CanViewCreditDataAsync(db, loggedInUser, userId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 var score = await scoringService.GetCurrentScoreAsync(userId);
                 if (score == null) return NotFound(new { message = "No active credit score found for this user." });
@@ -72,6 +74,7 @@ namespace creditbridgebackend.Controllers
             {
                 var loggedInUser = await User.GetCurrentUserAsync(db);
                 if (loggedInUser == null) return Unauthorized();
+                if (!await AccessControl.CanViewCreditDataAsync(db, loggedInUser, userId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 var scores = await scoringService.GetScoreHistoryAsync(userId);
                 return scores.Select(CreditScoreDto.FromEntity).ToList();
@@ -91,6 +94,7 @@ namespace creditbridgebackend.Controllers
             {
                 var loggedInUser = await User.GetCurrentUserAsync(db);
                 if (loggedInUser == null) return Unauthorized();
+                if (!await AccessControl.CanViewCreditDataAsync(db, loggedInUser, userId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 var score = await scoringService.GetCurrentScoreAsync(userId);
                 if (score == null) return NotFound(new { message = "No active credit score found for this user." });
@@ -113,6 +117,7 @@ namespace creditbridgebackend.Controllers
             {
                 var loggedInUser = await User.GetCurrentUserAsync(db);
                 if (loggedInUser == null) return Unauthorized();
+                if (!AccessControl.IsSelfOrAdmin(loggedInUser, userId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 var score = await scoringService.CalculateScoreAsync(userId, loggedInUser.Id);
                 return CreditScoreDto.FromEntity(score);
@@ -132,6 +137,7 @@ namespace creditbridgebackend.Controllers
             {
                 var loggedInUser = await User.GetCurrentUserAsync(db);
                 if (loggedInUser == null) return Unauthorized();
+                if (!await AccessControl.CanViewCreditDataAsync(db, loggedInUser, userId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 var currentScore = await scoringService.GetCurrentScoreAsync(userId);
                 if (currentScore == null)
@@ -217,6 +223,7 @@ namespace creditbridgebackend.Controllers
             {
                 var loggedInUser = await User.GetCurrentUserAsync(db);
                 if (loggedInUser == null) return Unauthorized();
+                if (!await AccessControl.CanViewCreditDataAsync(db, loggedInUser, userId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 var pdfBytes = await reportService.GenerateReportAsync(userId);
                 return File(pdfBytes, "application/pdf", $"CreditReport_{userId}_{DateTime.Now:yyyyMMdd}.pdf");
@@ -244,6 +251,7 @@ namespace creditbridgebackend.Controllers
             {
                 var loggedInUser = await User.GetCurrentUserAsync(db);
                 if (loggedInUser == null) return Unauthorized();
+                if (!await AccessControl.CanViewCreditDataAsync(db, loggedInUser, userId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 var explanation = await explanationService.ExplainScoreAsync(userId);
                 return explanation;

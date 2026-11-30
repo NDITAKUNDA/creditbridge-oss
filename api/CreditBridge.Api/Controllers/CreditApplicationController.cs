@@ -1,3 +1,4 @@
+using creditbridgebackend.Classes;
 using creditbridgebackend.DataContracts;
 using creditbridgebackend.DataContracts.CreditApplication;
 using creditbridgebackend.Enums;
@@ -92,6 +93,13 @@ namespace creditbridgebackend.Controllers
                     .Where(a => !a.IsDeleted)
                     .AsNoTracking();
 
+                // Non-admins only see their own applications, or applications made to a lender they work for.
+                if (!AccessControl.IsAdmin(loggedInUser))
+                {
+                    var callerLenderIds = db.LenderUsers.Where(lu => lu.UserId == loggedInUser.Id && lu.IsActive).Select(lu => lu.LenderId);
+                    query = query.Where(a => a.UserId == loggedInUser.Id || callerLenderIds.Contains(a.LenderId));
+                }
+
                 if (!string.IsNullOrWhiteSpace(searchValue))
                 {
                     searchValue = searchValue.Trim();
@@ -145,6 +153,7 @@ namespace creditbridgebackend.Controllers
                     .FirstOrDefaultAsync(a => a.Id == id && !a.IsDeleted);
 
                 if (application == null) return NotFound();
+                if (!AccessControl.IsSelfOrAdmin(loggedInUser, application.UserId) && !await AccessControl.ActsForLenderAsync(db, loggedInUser, application.LenderId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 return CreditApplicationDto.FromEntity(application);
             }
@@ -163,6 +172,7 @@ namespace creditbridgebackend.Controllers
             {
                 var loggedInUser = await User.GetCurrentUserAsync(db);
                 if (loggedInUser == null) return Unauthorized();
+                if (!AccessControl.IsSelfOrAdmin(loggedInUser, userId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 page = Math.Max(page, 1);
                 pageSize = Math.Clamp(pageSize, 10, 250);
@@ -218,6 +228,7 @@ namespace creditbridgebackend.Controllers
                     .FirstOrDefaultAsync(a => a.Id == id && !a.IsDeleted);
 
                 if (application == null) return NotFound();
+                if (!AccessControl.IsAdmin(loggedInUser) && !await AccessControl.ActsForLenderAsync(db, loggedInUser, application.LenderId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
 
                 application.Status = dto.Status;
                 application.DecisionNotes = dto.DecisionNotes;
