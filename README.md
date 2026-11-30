@@ -130,7 +130,7 @@ cd mobile && flutter pub get && flutter run --dart-define=API_BASE_URL=http://10
 - scoring, explanations, PDF reports and duplicate detection
 - background jobs
 - Docker and CI
-- 53 automated tests
+- 64 automated tests
 
 **Not done (honest list):**
 - no real data, pilot or repayment validation
@@ -157,8 +157,8 @@ Run the tests:
 
 ```bash
 cd api && dotnet test                  # 37 tests
-cd web && npx ng test --watch=false    # 3 tests
-cd mobile && flutter test              # 13 tests
+cd web && npx ng test --watch=false    # 11 tests
+cd mobile && flutter test              # 16 tests
 ```
 
 See [`docs/architecture.md`](docs/architecture.md) for the design, and [`CONTRIBUTING.md`](CONTRIBUTING.md) to help.
