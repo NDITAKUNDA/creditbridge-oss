@@ -1,0 +1,30 @@
+name: Feature or improvement
+description: Suggest a change or pick up a planned improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who is affected and why does it matter?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Where in the code
+      description: Files or endpoints likely involved, if you know
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: This doesn't need real personal or financial data
+          required: true
+        - label: If it changes scoring, I'll update CreditScoreFormula tests and docs/MODEL_CARD.md
