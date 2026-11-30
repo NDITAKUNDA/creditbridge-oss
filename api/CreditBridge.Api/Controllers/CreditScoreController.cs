@@ -16,13 +16,67 @@ namespace creditbridgebackend.Controllers
         private readonly ICreditScoringService scoringService;
         private readonly ICreditReportService reportService;
         private readonly IScoreExplanationService explanationService;
+        private readonly IMLCreditScoringService mlService;
+        private readonly ITransactionAnalysisService analysisService;
 
-        public CreditScoreController(dbContext db, ICreditScoringService _scoringService, ICreditReportService _reportService, IScoreExplanationService _explanationService)
+        public CreditScoreController(dbContext db, ICreditScoringService _scoringService, ICreditReportService _reportService, IScoreExplanationService _explanationService,
+            IMLCreditScoringService _mlService, ITransactionAnalysisService _analysisService)
         {
             this.db = db;
             scoringService = _scoringService;
             reportService = _reportService;
             explanationService = _explanationService;
+            mlService = _mlService;
+            analysisService = _analysisService;
+        }
+
+        /// <summary>
+        /// Training details and held-out metrics for the ML.NET cross-check model.
+        /// </summary>
+        [HttpGet("model-info")]
+        [Authorize(Policy = "CreditScores.View")]
+        public ActionResult<ModelEvaluation> GetModelInfo()
+        {
+            if (!mlService.IsModelTrained) return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "ML model is not trained." });
+            return mlService.Evaluation;
+        }
+
+        /// <summary>
+        /// Compares the rule-based score with the ML model's prediction for a user's current transactions.
+        /// The rule-based score is the official one; the ML value is a consistency check only.
+        /// </summary>
+        [HttpGet("{userId}/ml-crosscheck")]
+        [Authorize(Policy = "CreditScores.View")]
+        public async Task<ActionResult> GetMlCrossCheck(int userId)
+        {
+            try
+            {
+                var loggedInUser = await User.GetCurrentUserAsync(db);
+                if (loggedInUser == null) return Unauthorized();
+                if (!await AccessControl.CanViewCreditDataAsync(db, loggedInUser, userId)) return StatusCode(StatusCodes.Status403Forbidden, new { message = AccessControl.ForbiddenMessage });
+
+                var features = await analysisService.ExtractFeaturesAsync(userId);
+                var ruleBased = CreditScoreFormula.Compute(features).FinalScore;
+                var ml = (int)Math.Round(mlService.PredictScore(features));
+                var difference = ml - ruleBased;
+
+                return Ok(new
+                {
+                    UserId = userId,
+                    RuleBasedScore = ruleBased,
+                    MlCrossCheckScore = ml,
+                    DifferencePoints = difference,
+                    DifferencePercentOfScale = Math.Round(Math.Abs(difference) / 1000.0 * 100.0, 1),
+                    Agreement = Math.Abs(difference) <= 50 ? "Agrees" : "Disagrees by more than 50 points: review the inputs",
+                    Note = "Computed from the user's current transactions. The rule-based score is authoritative; the ML model was trained on synthetic labels produced by the same formula.",
+                    Model = mlService.Evaluation
+                });
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred during ML cross-check: {ex.Message}");
+                return StatusCode(StatusCodes.Status500InternalServerError);
+            }
         }
 
         [HttpPost("calculate")]
@@ -273,7 +327,7 @@ namespace creditbridgebackend.Controllers
         {
             var formula = new
             {
-                Description = "CreditBridge uses a transparent 6-factor weighted rule-based formula on a 0–1000 scale, optionally validated by an ML.NET FastTree regression model trained on synthetic labels.",
+                Description = "CreditBridge uses a transparent 6-factor weighted rule-based formula on a 0–1000 scale. An ML.NET FastTree regression model, trained on synthetic labels produced by this formula, provides a consistency cross-check (see GET /credit-scores/model-info and GET /credit-scores/{userId}/ml-crosscheck).",
                 ScaleMin = 0,
                 ScaleMax = 1000,
                 Tiers = new[]

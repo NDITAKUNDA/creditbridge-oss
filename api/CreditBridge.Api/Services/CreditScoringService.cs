@@ -1,4 +1,4 @@
-﻿using creditbridgebackend.Classes;
+using creditbridgebackend.Classes;
 using creditbridgebackend.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,22 +19,14 @@ namespace creditbridgebackend.Services
         {
             var features = await _transactionAnalysis.ExtractFeaturesAsync(userId);
 
-            var incomeStabilityScore = ScoreIncomeStability(features);
-            var transactionFrequencyScore = ScoreTransactionFrequency(features);
-            var balanceHealthScore = ScoreBalanceHealth(features);
-            var spendingDisciplineScore = ScoreSpendingDiscipline(features);
-            var accountActivityScore = ScoreAccountActivity(features);
-            var riskScore = ScoreRiskIndicators(features);
-
-            var totalScore = (int)Math.Round(
-                (incomeStabilityScore * 0.25 +
-                 transactionFrequencyScore * 0.15 +
-                 balanceHealthScore * 0.20 +
-                 spendingDisciplineScore * 0.15 +
-                 accountActivityScore * 0.10 +
-                 riskScore * 0.15) * 10.0
-            );
-            totalScore = Math.Clamp(totalScore, 0, 1000);
+            var factorScores = CreditScoreFormula.Compute(features);
+            var incomeStabilityScore = factorScores.IncomeStability;
+            var transactionFrequencyScore = factorScores.TransactionFrequency;
+            var balanceHealthScore = factorScores.BalanceHealth;
+            var spendingDisciplineScore = factorScores.SpendingDiscipline;
+            var accountActivityScore = factorScores.AccountActivity;
+            var riskScore = factorScores.RiskIndicators;
+            var totalScore = factorScores.FinalScore;
 
             // Deactivate previous active score
             var previousScore = await _db.CreditScores
@@ -111,49 +103,6 @@ namespace creditbridgebackend.Services
                 .ToListAsync();
         }
 
-
-        private static double ScoreIncomeStability(UserFinancialFeatures f)
-        {
-            var incomeScore = Math.Min((double)f.IncomeEstimate / 500.0, 1.0) * 60.0;
-            var savingsBonus = Math.Max(Math.Min((double)f.SavingsRate, 0.5), 0) * 80.0;
-            return Math.Min(incomeScore + savingsBonus, 100.0);
-        }
-
-        private static double ScoreTransactionFrequency(UserFinancialFeatures f)
-        {
-            return Math.Min(f.TransactionsPerWeek / 20.0, 1.0) * 100.0;
-        }
-
-        private static double ScoreBalanceHealth(UserFinancialFeatures f)
-        {
-            var avgScore = Math.Min((double)f.AvgBalance / 1000.0, 1.0) * 40.0;
-            var minScore = Math.Min(Math.Max((double)f.MinBalanceLast30Days, 0) / 200.0, 1.0) * 30.0;
-            var volatilityPenalty = Math.Min((double)f.BalanceVolatility / 500.0, 1.0) * 30.0;
-            return Math.Min(avgScore + minScore + (30.0 - volatilityPenalty), 100.0);
-        }
-
-        private static double ScoreSpendingDiscipline(UserFinancialFeatures f)
-        {
-            var savingsScore = Math.Max(Math.Min((double)f.SavingsRate, 0.5), 0) * 120.0;
-            var recurringScore = Math.Min((double)f.RecurringExpenseRatio, 1.0) * 40.0;
-            return Math.Min(savingsScore + recurringScore, 100.0);
-        }
-
-        private static double ScoreAccountActivity(UserFinancialFeatures f)
-        {
-            var diversityScore = Math.Min(f.UniqueReceiversCount / 20.0, 1.0) * 60.0;
-            var weekendScore = Math.Min(f.WeekendTransactionRatio / 0.3, 1.0) * 40.0;
-            return Math.Min(diversityScore + weekendScore, 100.0);
-        }
-
-        private static double ScoreRiskIndicators(UserFinancialFeatures f)
-        {
-            var score = 100.0;
-            score -= Math.Min(f.OverdraftLikeEvents * 10.0, 40.0);
-            score -= Math.Min(f.RapidSpendingEvents * 8.0, 30.0);
-            if (f.HasGamblingTransactions) score -= 30.0;
-            return Math.Max(score, 0);
-        }
 
         private static CreditScoreFactor CreateFactor(int creditScoreId, string name, decimal weight, double value, UserFinancialFeatures f, int updatedBy, string description)
         {

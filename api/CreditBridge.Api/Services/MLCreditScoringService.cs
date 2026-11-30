@@ -6,17 +6,25 @@ namespace creditbridgebackend.Services
 {
     public class MLCreditScoringService : IMLCreditScoringService
     {
+        public const int Seed = 42;
+        public const int SampleCount = 2000;
+        public const double TestFraction = 0.2;
+
         private readonly MLContext mlContext;
         private ITransformer? model;
         private readonly object _lock = new();
 
         public bool IsModelTrained => model != null;
+        public ModelEvaluation Evaluation { get; }
 
         public MLCreditScoringService()
         {
-            mlContext = new MLContext(seed: 42);
-            var trainingData = GenerateSyntheticTrainingData(2000);
-            Train(trainingData);
+            mlContext = new MLContext(seed: Seed);
+            var all = mlContext.Data.LoadFromEnumerable(GenerateSyntheticTrainingData(SampleCount));
+            var split = mlContext.Data.TrainTestSplit(all, testFraction: TestFraction, seed: Seed);
+
+            model = BuildPipeline().Fit(split.TrainSet);
+            Evaluation = Evaluate(split.TrainSet, split.TestSet);
         }
 
         public float PredictScore(UserFinancialFeatures features)
@@ -33,11 +41,8 @@ namespace creditbridgebackend.Services
             }
         }
 
-        private void Train(IEnumerable<CreditScoreMLInput> data)
-        {
-            var dataView = mlContext.Data.LoadFromEnumerable(data);
-
-            var pipeline = mlContext.Transforms.Concatenate("Features",
+        private IEstimator<ITransformer> BuildPipeline() =>
+            mlContext.Transforms.Concatenate("Features",
                     nameof(CreditScoreMLInput.TransactionsPerWeek),
                     nameof(CreditScoreMLInput.WeekendTransactionRatio),
                     nameof(CreditScoreMLInput.TimeBetweenTransactionsStdDev),
@@ -56,15 +61,32 @@ namespace creditbridgebackend.Services
                     nameof(CreditScoreMLInput.HasGamblingTransactions))
                 .Append(mlContext.Regression.Trainers.FastTree(labelColumnName: "Label", featureColumnName: "Features", numberOfTrees: 100, numberOfLeaves: 20, minimumExampleCountPerLeaf: 5, learningRate: 0.1));
 
-            lock (_lock)
-            {
-                model = pipeline.Fit(dataView);
-            }
+        private ModelEvaluation Evaluate(IDataView trainSet, IDataView testSet)
+        {
+            var predictions = model!.Transform(testSet);
+            var metrics = mlContext.Regression.Evaluate(predictions, labelColumnName: "Label", scoreColumnName: "Score");
+
+            var labels = predictions.GetColumn<float>("Label").ToArray();
+            var scores = predictions.GetColumn<float>("Score").ToArray();
+            var within50 = labels.Zip(scores, (l, p) => Math.Abs(l - Math.Clamp(p, 0f, 1000f)) <= 50f).Count(ok => ok);
+
+            return new ModelEvaluation(
+                Trainer: "ML.NET FastTree regression (100 trees, 20 leaves, learning rate 0.1)",
+                Seed: Seed,
+                TrainingRows: (int)(trainSet.GetRowCount() ?? trainSet.GetColumn<float>("Label").Count()),
+                TestRows: labels.Length,
+                MeanAbsoluteError: Math.Round(metrics.MeanAbsoluteError, 2),
+                RootMeanSquaredError: Math.Round(metrics.RootMeanSquaredError, 2),
+                RSquared: Math.Round(metrics.RSquared, 4),
+                MaePercentOfScale: Math.Round(metrics.MeanAbsoluteError / 1000.0 * 100.0, 2),
+                PercentWithin50Points: labels.Length == 0 ? 0 : Math.Round(100.0 * within50 / labels.Length, 1),
+                LabelSource: "Synthetic profiles labelled by the rule-based CreditScoreFormula",
+                Caveat: "Measures how well the model reproduces the formula on unseen synthetic rows. It says nothing about predicting real loan repayment: no real repayment data exists.");
         }
 
-        private static IEnumerable<CreditScoreMLInput> GenerateSyntheticTrainingData(int count)
+        public static IEnumerable<CreditScoreMLInput> GenerateSyntheticTrainingData(int count)
         {
-            var rng = new Random(42);
+            var rng = new Random(Seed);
             var samples = new List<CreditScoreMLInput>(count);
 
             for (int i = 0; i < count; i++)
@@ -96,38 +118,20 @@ namespace creditbridgebackend.Services
             return samples;
         }
 
-        private static float ComputeRuleBasedScore(CreditScoreMLInput f)
-        {
-            double income = Math.Min(f.IncomeEstimate / 500.0, 1.0) * 60.0
-                          + Math.Max(Math.Min(f.SavingsRate, 0.5f), 0) * 80.0;
-            income = Math.Min(income, 100.0);
-
-            double txFreq = Math.Min(f.TransactionsPerWeek / 20.0, 1.0) * 100.0;
-
-            double avgB = Math.Min(f.AvgBalance / 1000.0, 1.0) * 40.0;
-            double minB = Math.Min(Math.Max(f.MinBalanceLast30Days, 0) / 200.0, 1.0) * 30.0;
-            double volP = Math.Min(f.BalanceVolatility / 500.0, 1.0) * 30.0;
-            double balance = Math.Min(avgB + minB + (30.0 - volP), 100.0);
-
-            double savS = Math.Max(Math.Min(f.SavingsRate, 0.5f), 0) * 120.0;
-            double recS = Math.Min(f.RecurringExpenseRatio, 1.0f) * 40.0;
-            double spending = Math.Min(savS + recS, 100.0);
-
-            double divS = Math.Min(f.UniqueReceiversCount / 20.0, 1.0) * 60.0;
-            double wkdS = Math.Min(f.WeekendTransactionRatio / 0.3, 1.0) * 40.0;
-            double activity = Math.Min(divS + wkdS, 100.0);
-
-            double risk = 100.0;
-            risk -= Math.Min(f.OverdraftLikeEvents * 10.0, 40.0);
-            risk -= Math.Min(f.RapidSpendingEvents * 8.0, 30.0);
-            if (f.HasGamblingTransactions > 0.5f) risk -= 30.0;
-            risk = Math.Max(risk, 0);
-
-            double total = (income * 0.25 + txFreq * 0.15 + balance * 0.20
-                          + spending * 0.15 + activity * 0.10 + risk * 0.15) * 10.0;
-
-            return (float)Math.Clamp(total, 0, 1000);
-        }
+        private static float ComputeRuleBasedScore(CreditScoreMLInput f) =>
+            (float)CreditScoreFormula.Compute(new CreditScoreFormula.Inputs(
+                IncomeEstimate: f.IncomeEstimate,
+                SavingsRate: f.SavingsRate,
+                TransactionsPerWeek: f.TransactionsPerWeek,
+                AvgBalance: f.AvgBalance,
+                MinBalanceLast30Days: f.MinBalanceLast30Days,
+                BalanceVolatility: f.BalanceVolatility,
+                RecurringExpenseRatio: f.RecurringExpenseRatio,
+                UniqueReceiversCount: f.UniqueReceiversCount,
+                WeekendTransactionRatio: f.WeekendTransactionRatio,
+                OverdraftLikeEvents: f.OverdraftLikeEvents,
+                RapidSpendingEvents: f.RapidSpendingEvents,
+                HasGamblingTransactions: f.HasGamblingTransactions > 0.5f)).Total;
 
         private static CreditScoreMLInput MapToInput(UserFinancialFeatures f) => new()
         {
