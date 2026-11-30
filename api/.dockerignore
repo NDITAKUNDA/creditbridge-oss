@@ -1,0 +1,5 @@
+**/bin/
+**/obj/
+CreditBridge.Api.Tests/
+CreditBridge.Api/uploads/
+CreditBridge.Api/appsettings.Development.json

@@ -30,10 +30,11 @@ if (string.IsNullOrWhiteSpace(jwtSecret) || jwtSecret.Length < 32)
     throw new InvalidOperationException(
         "JWT:Secret must be set and at least 32 characters long. Set JWT__Secret (see .env.example).");
 }
-if (!builder.Environment.IsDevelopment() && jwtSecret.StartsWith("dev-only", StringComparison.OrdinalIgnoreCase))
+if (!builder.Environment.IsDevelopment() &&
+    (jwtSecret.StartsWith("dev-only", StringComparison.OrdinalIgnoreCase) || jwtSecret.Contains("CHANGE_ME", StringComparison.OrdinalIgnoreCase)))
 {
     throw new InvalidOperationException(
-        "The development JWT secret must not be used outside Development. Set a random JWT__Secret.");
+        "JWT__Secret is still a placeholder. Generate a random one (e.g. `openssl rand -base64 48`) and set it in .env.");
 }
 
 // MySQL server version is configured rather than auto-detected, so the API can start
