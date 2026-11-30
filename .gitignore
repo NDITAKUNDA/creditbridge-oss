@@ -1,0 +1,48 @@
+# --- Secrets / local config ---
+.env
+*.local.json
+appsettings.*.local.json
+**/android/local.properties
+**/android/key.properties
+*.jks
+*.keystore
+
+# --- .NET ---
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+api/CreditBridge.Api/uploads/
+
+# --- Node / Angular ---
+node_modules/
+web/.angular/
+web/dist/
+coverage/
+
+# --- Flutter / Android ---
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+mobile/build/
+**/android/.gradle/
+**/android/.kotlin/
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
+**/android/gradlew
+**/android/gradlew.bat
+**/android/gradle/wrapper/gradle-wrapper.jar
+GeneratedPluginRegistrant.java
+.cxx/
+
+# --- IDE / OS ---
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+.claude/

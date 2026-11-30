@@ -1,0 +1,70 @@
+<div>
+  <div class="mb-6 flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-bold text-gray-800">Categorized Transactions</h1>
+      <p class="text-sm text-gray-500">Transactions organized by category</p>
+    </div>
+  </div>
+
+  <div class="mb-4">
+    <input
+      type="text"
+      [(ngModel)]="search"
+      placeholder="Search transactions..."
+      (ngModelChange)="onSearch()"
+      class="w-full max-w-sm border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+    />
+  </div>
+
+  <div class="overflow-x-auto rounded-lg border border-gray-200">
+    <table class="min-w-full divide-y divide-gray-200">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Date</th>
+          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Amount</th>
+          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Provider</th>
+          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Type</th>
+          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Direction</th>
+          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Category</th>
+          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Recurring</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200 bg-white">
+        @for (tx of transactions; track tx.Id) {
+          <tr class="hover:bg-gray-50">
+            <td class="px-4 py-3 text-sm text-gray-800">{{ tx.Date | date:'dd MMM yyyy' }}</td>
+            <td class="px-4 py-3 text-sm text-gray-800 font-medium">
+              {{ tx.Amount | number:'1.2-2' }}
+              <span class="text-gray-400 text-xs ml-1">{{ tx.Currency?.Code }}</span>
+            </td>
+            <td class="px-4 py-3 text-sm text-gray-600">{{ tx.Provider?.Name || tx.ProviderId }}</td>
+            <td class="px-4 py-3 text-sm text-gray-600">{{ tx.Type }}</td>
+            <td class="px-4 py-3 text-sm">
+              @if (tx.Direction === 'Credit' || tx.Direction === '1') {
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">{{ tx.Direction }}</span>
+              } @else {
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">{{ tx.Direction }}</span>
+              }
+            </td>
+            <td class="px-4 py-3 text-sm">
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-indigo-100 text-indigo-800">{{ tx.Category }}</span>
+            </td>
+            <td class="px-4 py-3 text-sm">
+              @if (tx.IsRecurring) {
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">Yes</span>
+              } @else {
+                <span class="text-gray-400 text-xs">—</span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7" class="px-4 py-8 text-center text-sm text-gray-400">No categorized transactions found.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <app-pagination [page]="page" [pageSize]="pageSize" [totalRecords]="totalRecords" (pageChange)="onPageChange($event)"></app-pagination>
+</div>
