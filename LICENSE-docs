@@ -1,0 +1,17 @@
+Documentation licence
+
+Copyright (c) 2026 Takunda Nyan'ara
+
+The documentation in this repository (the README, everything under docs/,
+data/synthetic/README.md, and any diagrams or screenshots) is licensed under the
+Creative Commons Attribution 4.0 International License (CC BY 4.0).
+
+You may share and adapt it for any purpose, including commercially, provided you
+give appropriate credit, link to the licence, and indicate if changes were made.
+
+Full licence text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Source code is licensed separately under the MIT License (see LICENSE).
+
+The full dissertation is NOT included in this repository and is not covered by
+this licence. See docs/dissertation-summary.md for how to obtain it.

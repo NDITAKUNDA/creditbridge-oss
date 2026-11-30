@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use or refer to CreditBridge, please cite it as below."
+title: "CreditBridge: explainable, consent-based alternative credit scoring from mobile-money data"
+type: software
+authors:
+  - family-names: "Nyan'ara"
+    given-names: "Takunda"
+license: MIT
+repository-code: "https://github.com/NDITAKUNDA/creditbridge"
+keywords:
+  - alternative credit scoring
+  - financial inclusion
+  - mobile money
+  - explainable AI
+  - Zimbabwe
+  - ML.NET
+preferred-citation:
+  type: thesis
+  thesis-type: "BSc (Hons) Computer Science capstone project"
+  title: "AI-Driven Credit Scoring Models for Enhancing Financial Inclusion of the Unbanked in Zimbabwe through Mobile Money and Telecommunication Data"
+  authors:
+    - family-names: "Nyan'ara"
+      given-names: "Takunda"
+  institution:
+    name: "University of Zimbabwe, Department of Computer Science"
+  year: 2026
