@@ -25,6 +25,27 @@ flowchart LR
     API --> DB[("MySQL")]
 ```
 
+## Screenshots
+
+All data shown is synthetic demo data.
+
+| A steady trader scores 710 ("Very Good") | An overdraft-prone persona scores 220 ("Poor") |
+|---|---|
+| ![Credit score page for the Steady Trader persona: score 710 with six weighted factors](docs/images/credit-score.png) | ![Credit score page for the Overdraft-Prone persona: score 220, with near-zero balances and gambling lowering the risk factor](docs/images/credit-score-overdraft.png) |
+| **Every lender inquiry is audit-logged** | **Borrowers control consent per lender, with expiry and revoke** |
+| ![Audit log showing three CreditInquiry entries by the demo lender](docs/images/audit-log.png) | ![Borrower's consent page showing active Credit Score Access consent to Demo Microfinance](docs/images/borrower-consent.png) |
+
+<details>
+<summary>More screenshots</summary>
+
+| Score insights | Borrower's transactions | Member directory (admin) |
+|---|---|---|
+| ![Score insights: current score, percentile, strongest and weakest factor, improvement tip](docs/images/score-insights.png) | ![Transaction list for a demo borrower: income, bills, airtime and merchant payments](docs/images/borrower-transactions.png) | ![Admin member directory listing the six synthetic demo accounts](docs/images/admin-overview.png) |
+
+</details>
+
+The Android app isn't shown here; screenshots from an emulator are still to be added.
+
 ## Quick start (Docker)
 
 Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/).

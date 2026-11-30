@@ -78,17 +78,17 @@ export class MyScore implements OnInit {
   }
 
   getTierClass(score: number): string {
-    if (score < 580) return 'bg-red-100 text-red-800';
-    if (score < 670) return 'bg-orange-100 text-orange-800';
-    if (score < 740) return 'bg-yellow-100 text-yellow-800';
+    if (score < 300) return 'bg-red-100 text-red-800';
+    if (score < 500) return 'bg-orange-100 text-orange-800';
+    if (score < 650) return 'bg-yellow-100 text-yellow-800';
     if (score < 800) return 'bg-blue-100 text-blue-800';
     return 'bg-green-100 text-green-800';
   }
 
   getTierLabel(score: number): string {
-    if (score < 580) return 'Poor';
-    if (score < 670) return 'Fair';
-    if (score < 740) return 'Good';
+    if (score < 300) return 'Poor';
+    if (score < 500) return 'Fair';
+    if (score < 650) return 'Good';
     if (score < 800) return 'Very Good';
     return 'Excellent';
   }

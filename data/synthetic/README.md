@@ -28,3 +28,5 @@ The transaction history is generated relative to the current date, so scores can
 All demo accounts share the password set in `DEMO_PASSWORD` (default `demo-password-123`). Phone numbers are `000000xxxx`, which is deliberately not valid, and emails use the reserved `example.org` domain.
 
 Note: the thin-file persona scores mid-range (≈500) with only two weeks of data. The formula does not yet penalise short histories; see [`docs/MODEL_CARD.md`](../../docs/MODEL_CARD.md).
+
+Also: the demo transactions record merchant names but no receiver phone numbers, so "Unique receivers" shows 0 for every persona and the Account Activity factor rests on the weekend ratio alone.

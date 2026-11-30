@@ -72,7 +72,7 @@
               @for (factor of score.CreditScoreFactors; track factor.Id) {
                 <tr class="hover:bg-gray-50">
                   <td class="px-4 py-3 text-sm font-medium text-gray-800">{{ factor.FactorName }}</td>
-                  <td class="px-4 py-3 text-sm text-right text-gray-600">{{ factor.Weight }}%</td>
+                  <td class="px-4 py-3 text-sm text-right text-gray-600">{{ factor.Weight * 100 | number:'1.0-0' }}%</td>
                   <td class="px-4 py-3 text-sm text-right text-gray-800">{{ factor.Value }}<span class="text-gray-400">/100</span></td>
                   <td class="px-4 py-3 text-sm text-gray-500">{{ factor.Description || '—' }}</td>
                 </tr>
