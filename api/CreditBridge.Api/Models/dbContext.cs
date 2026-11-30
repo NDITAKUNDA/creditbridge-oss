@@ -1,4 +1,4 @@
-﻿using creditbridgebackend.Enums;
+using creditbridgebackend.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace creditbridgebackend.Models
@@ -110,6 +110,10 @@ namespace creditbridgebackend.Models
                         FirstName = "System",
                         LastName = "Admin",
                         UserName = "sysadmin",
+                        // Fixed timestamps (matching the migration snapshot) keep the model deterministic.
+                        CreatedDate = new DateTime(2026, 4, 11, 11, 48, 28, 355, DateTimeKind.Local).AddTicks(9950),
+                        LastLogin = new DateTime(2026, 4, 11, 11, 48, 28, 355, DateTimeKind.Local).AddTicks(9946),
+                        UpdatedAt = new DateTime(2026, 4, 11, 11, 48, 28, 355, DateTimeKind.Local).AddTicks(9951),
                         Email = "sysadmin@creditbridge.co.zw",
                         Password = "22d912d8004b31868870c2c88c047464",
                         Phone = "0772194123",
@@ -130,7 +134,9 @@ namespace creditbridgebackend.Models
                         Id = 1,
                         Name = "USD",
                         Code = "$",
-                        UpdatedBy = 1
+                        UpdatedBy = 1,
+                        CreatedDate = new DateTime(2026, 4, 11, 11, 48, 28, 357, DateTimeKind.Local).AddTicks(9186),
+                        UpdatedAt = new DateTime(2026, 4, 11, 11, 48, 28, 357, DateTimeKind.Local).AddTicks(9191)
                     });
             });
 
@@ -144,7 +150,9 @@ namespace creditbridgebackend.Models
                         Type = FinancialAccountType.MobileMoney,
                         Color = "Green",
                         Country = "Zimbabwe",
-                        UpdatedBy = 1
+                        UpdatedBy = 1,
+                        CreatedDate = new DateTime(2026, 4, 11, 11, 48, 28, 358, DateTimeKind.Local).AddTicks(2392),
+                        UpdatedAt = new DateTime(2026, 4, 11, 11, 48, 28, 358, DateTimeKind.Local).AddTicks(2395)
                     },
                     new Provider
                     {
@@ -153,7 +161,9 @@ namespace creditbridgebackend.Models
                         Type = FinancialAccountType.MobileMoney,
                         Color = "Orange",
                         Country = "Zimbabwe",
-                        UpdatedBy = 1
+                        UpdatedBy = 1,
+                        CreatedDate = new DateTime(2026, 4, 11, 11, 48, 28, 358, DateTimeKind.Local).AddTicks(3654),
+                        UpdatedAt = new DateTime(2026, 4, 11, 11, 48, 28, 358, DateTimeKind.Local).AddTicks(3655)
                     },
                     new Provider
                     {
@@ -162,7 +172,9 @@ namespace creditbridgebackend.Models
                         Type = FinancialAccountType.MobileMoney,
                         Color = "Yellow",
                         Country = "Zimbabwe",
-                        UpdatedBy = 1
+                        UpdatedBy = 1,
+                        CreatedDate = new DateTime(2026, 4, 11, 11, 48, 28, 358, DateTimeKind.Local).AddTicks(3657),
+                        UpdatedAt = new DateTime(2026, 4, 11, 11, 48, 28, 358, DateTimeKind.Local).AddTicks(3658)
                     },
                     new Provider
                     {
@@ -171,7 +183,9 @@ namespace creditbridgebackend.Models
                         Type = FinancialAccountType.MobileMoney,
                         Color = "Blue",
                         Country = "Zimbabwe",
-                        UpdatedBy = 1
+                        UpdatedBy = 1,
+                        CreatedDate = new DateTime(2026, 4, 11, 11, 48, 28, 358, DateTimeKind.Local).AddTicks(3659),
+                        UpdatedAt = new DateTime(2026, 4, 11, 11, 48, 28, 358, DateTimeKind.Local).AddTicks(3659)
                     });
             });
         }

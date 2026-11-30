@@ -1,7 +1,4 @@
-﻿using System.Security.Cryptography;
-using System.Text;
-
-namespace creditbridgebackend.Classes
+﻿namespace creditbridgebackend.Classes
 {
     public class Encryption
     {
@@ -10,38 +7,24 @@ namespace creditbridgebackend.Classes
             return BCrypt.Net.BCrypt.HashPassword(password);
         }
 
+        /// <summary>
+        /// Verifies a password against a bcrypt hash. Non-bcrypt (legacy) hashes never verify;
+        /// the startup seeder replaces the legacy seeded admin hash with a bcrypt one.
+        /// </summary>
         public static bool VerifyPassword(string password, string hashedPassword)
         {
-            // BCrypt hashes always start with "$2"
-            if (hashedPassword.StartsWith("$2"))
+            if (string.IsNullOrEmpty(hashedPassword) || IsLegacyHash(hashedPassword))
             {
-                return BCrypt.Net.BCrypt.Verify(password, hashedPassword);
+                return false;
             }
 
-            // Legacy MD5 fallback for existing accounts
-            return GetMD5(password) == hashedPassword;
+            return BCrypt.Net.BCrypt.Verify(password, hashedPassword);
         }
 
         public static bool IsLegacyHash(string hashedPassword)
         {
+            // BCrypt hashes always start with "$2"
             return !hashedPassword.StartsWith("$2");
-        }
-
-        public static string GetMD5(string str)
-        {
-            using var md5 = MD5.Create();
-
-            byte[] fromData = Encoding.UTF8.GetBytes(str);
-
-            byte[] targetData = md5.ComputeHash(fromData);
-
-            string byte2String = String.Empty;
-            for (int i = 0; i < targetData.Length; i++)
-            {
-                byte2String += targetData[i].ToString("x2");
-            }
-
-            return byte2String;
         }
     }
 }

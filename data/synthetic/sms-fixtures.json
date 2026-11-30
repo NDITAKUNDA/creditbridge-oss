@@ -1,0 +1,77 @@
+{
+  "_notice": "SYNTHETIC. Every message below was invented for testing. Names are placeholders, numbers are deliberately invalid (0000000xxx), and no message was copied from a real phone. Formats are modelled on the patterns the parser in mobile/lib/services/sms_parser_service.dart expects; real provider messages may differ.",
+  "fixtures": [
+    {
+      "id": "ecocash-received",
+      "sender": "+4873",
+      "body": "You have received USD 25.00 from DEMO PERSON A Approval Code: PP260101.0900.A00001. New wallet balance: USD 40.50",
+      "expected": { "platform": "EcoCash", "type": "received", "amount": 25.00, "balance": 40.50, "reference": "PP260101.0900.A00001", "counterparty": "DEMO PERSON A" }
+    },
+    {
+      "id": "ecocash-sent",
+      "sender": "+4873",
+      "body": "USD 10.00 sent to DEMO PERSON B Approval Code: PP260102.1015.B00002. New balance is USD30.50",
+      "expected": { "platform": "EcoCash", "type": "sent", "amount": 10.00, "balance": 30.50, "reference": "PP260102.1015.B00002", "counterparty": "DEMO PERSON B" }
+    },
+    {
+      "id": "ecocash-merchant",
+      "sender": "EcoCash",
+      "body": "USD 4.20 paid to DEMO GROCER Merchant 000001. Txn ID MP260103.1200.C00003. New balance: USD26.30",
+      "expected": { "platform": "EcoCash", "type": "billPayment", "amount": 4.20, "balance": 26.30, "reference": "MP260103.1200.C00003", "counterparty": "DEMO GROCER" }
+    },
+    {
+      "id": "cabs-salary",
+      "sender": "CABS",
+      "body": "Your account ****0001 has been credited with salary of USD154.00 . New balance: USD347.15 .",
+      "expected": { "platform": "CABS", "type": "deposit", "amount": 154.00, "balance": 347.15 }
+    },
+    {
+      "id": "cabs-debit",
+      "sender": "CABS",
+      "body": "Account ****0001 has been debited with USD60.00 . New balance: USD287.15 .",
+      "expected": { "platform": "CABS", "type": "withdrawal", "amount": 60.00, "balance": 287.15 }
+    },
+    {
+      "id": "onemoney-transfer",
+      "sender": "OneMoney",
+      "body": "Transfer of $10.00 to 0000000001 successful. New balance: $50.00. TxnID: OM000001",
+      "expected": { "platform": "OneMoney", "type": "sent", "amount": 10.00, "balance": 50.00, "reference": "OM000001" }
+    },
+    {
+      "id": "onemoney-received",
+      "sender": "OneMoney",
+      "body": "You received $20.00 from 0000000002. New balance: $70.00. TxnID: OM000002",
+      "expected": { "platform": "OneMoney", "type": "received", "amount": 20.00, "balance": 70.00, "reference": "OM000002" }
+    },
+    {
+      "id": "onemoney-airtime",
+      "sender": "OneMoney",
+      "body": "Airtime purchase $5.00 successful. New balance: $65.00. TxnID: OM000003",
+      "expected": { "platform": "OneMoney", "type": "airtime", "amount": 5.00, "balance": 65.00, "reference": "OM000003" }
+    },
+    {
+      "id": "innbucks-received",
+      "sender": "InnBucks",
+      "body": "You have received USD 15.00. Your balance is USD 22.00",
+      "expected": { "platform": "InnBucks", "type": "received", "amount": 15.00, "balance": 22.00 }
+    },
+    {
+      "id": "telecash-sent",
+      "sender": "Telecash",
+      "body": "You have sent USD 8.00. New balance: USD 12.00",
+      "expected": { "platform": "Telecash", "type": "sent", "amount": 8.00, "balance": 12.00 }
+    },
+    {
+      "id": "unknown-sender-fallback",
+      "sender": "UNKNOWN",
+      "body": "Payment of USD 3.50 received for order 0001.",
+      "expected": { "platform": "Unknown", "type": "received", "amount": 3.50 }
+    },
+    {
+      "id": "not-a-transaction",
+      "sender": "+4873",
+      "body": "Dial *151# to check your wallet. Stay safe and never share your PIN.",
+      "expected": null
+    }
+  ]
+}

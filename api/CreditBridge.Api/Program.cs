@@ -172,8 +172,11 @@ using (var scope = app.Services.CreateScope())
 
     var context = services.GetRequiredService<dbContext>();
     await context.Database.MigrateAsync();
+    Console.WriteLine("Migrated");
+
+    await creditbridgebackend.Data.StartupSeeder.RunAsync(
+        services, app.Configuration, services.GetRequiredService<ILoggerFactory>().CreateLogger("StartupSeeder"));
 }
-Console.WriteLine("Migrated");
 
 Console.WriteLine($"Duration : {(DateTime.Now - started).TotalSeconds} seconds");
 

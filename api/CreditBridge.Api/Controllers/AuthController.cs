@@ -18,11 +18,13 @@ namespace creditbridgebackend.Controllers
     {
         private readonly dbContext db;
         private readonly IMemoryCache _cache;
+        private readonly IWebHostEnvironment _env;
 
-        public AuthController(dbContext db, IMemoryCache cache)
+        public AuthController(dbContext db, IMemoryCache cache, IWebHostEnvironment env)
         {
             this.db = db;
             _cache = cache;
+            _env = env;
         }
 
         [HttpPost("login")]
@@ -43,12 +45,6 @@ namespace creditbridgebackend.Controllers
 
             var role = user.Role;
             if (role == null) return NotFound(new { message = "User role not found" });
-
-            // Auto-upgrade legacy MD5 hash to bcrypt on successful login
-            if (Encryption.IsLegacyHash(user.Password))
-            {
-                user.Password = Encryption.HashPassword(request.Password);
-            }
 
             // Login User
             int tokenExpiration = Int32.Parse(Config.Value("Jwt:TokenValidity"));
@@ -149,12 +145,20 @@ namespace creditbridgebackend.Controllers
                 var resetToken = Guid.NewGuid().ToString("N");
                 _cache.Set($"reset:{resetToken}", user.Id, TimeSpan.FromMinutes(30));
 
-                // In production, send this token via email. For now, return it directly.
-                return Ok(new
+                // No email service exists yet. Returning the token in the response would let anyone who
+                // knows an email address reset that account, so it is only exposed in Development
+                // (for local testing). Elsewhere it is logged to the server console for the operator.
+                if (_env.IsDevelopment())
                 {
-                    message = "If an account with that email exists, a password reset has been initiated.",
-                    resetToken = resetToken // Remove in production — send via email instead
-                });
+                    return Ok(new
+                    {
+                        message = "If an account with that email exists, a password reset has been initiated.",
+                        resetToken
+                    });
+                }
+
+                Console.WriteLine($"[password-reset] Token issued for user {user.Id}; deliver it out of band (no email service configured).");
+                return Ok(new { message = "If an account with that email exists, a password reset has been initiated." });
             }
             catch (Exception ex)
             {

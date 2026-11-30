@@ -271,6 +271,21 @@ namespace creditbridgebackend.Controllers
                 var lender = await db.Lenders.AsNoTracking().FirstOrDefaultAsync(l => l.Id == lenderId && !l.IsDeleted && l.IsActive);
                 if (lender == null) return BadRequest(new { message = "Invalid or inactive lender." });
 
+                // The caller must act for this lender (or be an administrator). Otherwise a user of one
+                // lender, or a borrower, could pass another lender's id and use that lender's consents.
+                var roleTitle = loggedInUser.Role?.Title ?? string.Empty;
+                var isAdmin = roleTitle.Equals("SuperAdmin", StringComparison.OrdinalIgnoreCase)
+                           || roleTitle.Equals("Admin", StringComparison.OrdinalIgnoreCase);
+                if (!isAdmin)
+                {
+                    var actsForLender = await db.LenderUsers.AsNoTracking()
+                        .AnyAsync(lu => lu.LenderId == lenderId && lu.UserId == loggedInUser.Id && lu.IsActive);
+                    if (!actsForLender)
+                    {
+                        return StatusCode(StatusCodes.Status403Forbidden, new { message = "You are not authorised to make inquiries for this lender." });
+                    }
+                }
+
                 var hasConsent = await _consentService.HasActiveConsentAsync(userId, lenderId, ConsentType.CreditScoreAccess);
                 if (!hasConsent)
                 {
