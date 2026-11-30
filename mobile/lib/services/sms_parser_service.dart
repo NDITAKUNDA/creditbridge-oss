@@ -94,7 +94,7 @@ class SmsParserService {
           description = 'Received from $senderName';
         }
 
-        final approvalMatch = RegExp(r'Approval Code:\s*([A-Z0-9.]+)').firstMatch(message);
+        final approvalMatch = RegExp(r'Approval Code:\s*([A-Z0-9]+(?:\.[A-Z0-9]+)*)').firstMatch(message);
         if (approvalMatch != null) referenceNumber = approvalMatch.group(1);
       }
       else if (message.contains('sent to') && message.contains('Approval Code')) {
@@ -111,7 +111,7 @@ class SmsParserService {
           description = 'Sent to $recipientName';
         }
 
-        final approvalMatch = RegExp(r'Approval Code:\s*([A-Z0-9.]+)').firstMatch(message);
+        final approvalMatch = RegExp(r'Approval Code:\s*([A-Z0-9]+(?:\.[A-Z0-9]+)*)').firstMatch(message);
         if (approvalMatch != null) referenceNumber = approvalMatch.group(1);
       }
       else if (message.contains('paid to') && message.contains('Merchant') && message.contains('Txn ID')) {
@@ -128,7 +128,7 @@ class SmsParserService {
           description = 'Payment to $recipientName';
         }
 
-        final txnMatch = RegExp(r'Txn ID\s+([A-Z0-9.]+)').firstMatch(message);
+        final txnMatch = RegExp(r'Txn ID\s+([A-Z0-9]+(?:\.[A-Z0-9]+)*)').firstMatch(message);
         if (txnMatch != null) referenceNumber = txnMatch.group(1);
       }
       // Pattern 4: Mastercard Payment - "Mastercard: USDX paid to MERCHANT... Txn ID IP..."
@@ -146,7 +146,7 @@ class SmsParserService {
           description = 'Mastercard: $recipientName';
         }
 
-        final txnMatch = RegExp(r'Txn ID\s+([A-Z0-9.]+)').firstMatch(message);
+        final txnMatch = RegExp(r'Txn ID\s+([A-Z0-9]+(?:\.[A-Z0-9]+)*)').firstMatch(message);
         if (txnMatch != null) referenceNumber = txnMatch.group(1);
       }
       // Pattern 5: Generic "paid to" with Txn ID
@@ -164,7 +164,7 @@ class SmsParserService {
           description = 'Payment to $recipientName';
         }
 
-        final txnMatch = RegExp(r'Txn ID\s+([A-Z0-9.]+)').firstMatch(message);
+        final txnMatch = RegExp(r'Txn ID\s+([A-Z0-9]+(?:\.[A-Z0-9]+)*)').firstMatch(message);
         if (txnMatch != null) referenceNumber = txnMatch.group(1);
       }
       // Pattern 6: "received" keyword (older/alternate EcoCash formats without Approval Code)
@@ -184,7 +184,7 @@ class SmsParserService {
           description = 'Money received';
         }
 
-        final txnMatch = RegExp(r'(?:Txn ID|TxnID|Transaction ID):?\s*([A-Z0-9.]+)').firstMatch(message);
+        final txnMatch = RegExp(r'(?:Txn ID|TxnID|Transaction ID):?\s*([A-Z0-9]+(?:\.[A-Z0-9]+)*)').firstMatch(message);
         if (txnMatch != null) referenceNumber = txnMatch.group(1);
       }
 

@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="CreditBridge.Api/CreditBridge.Api.csproj" />
+  <Project Path="CreditBridge.Api.Tests/CreditBridge.Api.Tests.csproj" />
 </Solution>
