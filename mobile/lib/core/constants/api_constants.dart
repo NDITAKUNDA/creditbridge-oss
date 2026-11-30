@@ -44,6 +44,8 @@ class ApiConstants {
       '/credit-scores/$userId/insights';
   static String creditScoreReport(int userId) =>
       '/credit-scores/$userId/report';
+  static String creditScoreMlCrossCheck(int userId) =>
+      '/credit-scores/$userId/ml-crosscheck';
   static String creditScoreRefresh(int userId) =>
       '/credit-scores/$userId/refresh';
 

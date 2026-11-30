@@ -29,7 +29,7 @@ flowchart LR
 
 All data shown is synthetic demo data.
 
-| A steady trader scores 710 ("Very Good") | An overdraft-prone persona scores 220 ("Poor") |
+| A steady trader scores 710 ("Very Good"); the ML cross-check agrees | An overdraft-prone persona scores 220 ("Poor"); the ML model is 96 points off, and the page says so |
 |---|---|
 | ![Credit score page for the Steady Trader persona: score 710 with six weighted factors](docs/images/credit-score.png) | ![Credit score page for the Overdraft-Prone persona: score 220, with near-zero balances and gambling lowering the risk factor](docs/images/credit-score-overdraft.png) |
 | **Every lender inquiry is audit-logged** | **Borrowers control consent per lender, with expiry and revoke** |

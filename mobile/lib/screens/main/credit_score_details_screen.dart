@@ -3,10 +3,12 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/colors.dart';
 import '../../models/credit_score.dart';
+import '../../models/ml_cross_check.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/credit_score_provider.dart';
 import '../../providers/transaction_provider.dart';
 import '../../services/credit_score_service.dart';
+import '../../services/credit_score_api_service.dart';
 import '../accounts/account_selection_screen.dart';
 
 class CreditScoreDetailsScreen extends StatefulWidget {
@@ -21,6 +23,7 @@ class _CreditScoreDetailsScreenState extends State<CreditScoreDetailsScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _animationController;
   late Animation<double> _scoreAnimation;
+  MlCrossCheck? _crossCheck;
 
   @override
   void initState() {
@@ -47,6 +50,7 @@ class _CreditScoreDetailsScreenState extends State<CreditScoreDetailsScreen>
     final user = authProvider.currentUser;
     if (user != null) {
       await creditProvider.loadAllScoreData(user.id);
+      await _loadCrossCheck(user.id);
     }
 
     // Setup animation
@@ -61,6 +65,16 @@ class _CreditScoreDetailsScreenState extends State<CreditScoreDetailsScreen>
     _animationController.forward();
   }
 
+  /// Optional: if the cross-check fails, the rest of the screen still works.
+  Future<void> _loadCrossCheck(int userId) async {
+    try {
+      final result = await CreditScoreApiService().getMlCrossCheck(userId);
+      if (mounted) setState(() => _crossCheck = result);
+    } catch (_) {
+      if (mounted) setState(() => _crossCheck = null);
+    }
+  }
+
   @override
   void dispose() {
     _animationController.dispose();
@@ -69,9 +83,9 @@ class _CreditScoreDetailsScreenState extends State<CreditScoreDetailsScreen>
 
   Color _getScoreColor(int score) {
     if (score >= 800) return AppColors.primaryBlue;
-    if (score >= 740) return AppColors.infoBlue;
-    if (score >= 670) return AppColors.successGreen;
-    if (score >= 580) return AppColors.warningOrange;
+    if (score >= 650) return AppColors.infoBlue;
+    if (score >= 500) return AppColors.successGreen;
+    if (score >= 300) return AppColors.warningOrange;
     return AppColors.dangerRed;
   }
 
@@ -186,6 +200,19 @@ class _CreditScoreDetailsScreenState extends State<CreditScoreDetailsScreen>
                         const SizedBox(height: 16),
                         _buildDataSummaryCard(apiScore!),
                         const SizedBox(height: 32),
+
+                        if (_crossCheck != null) ...[
+                          Text(
+                            'ML Cross-check',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleLarge
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 16),
+                          _buildMlCrossCheckCard(_crossCheck!),
+                          const SizedBox(height: 32),
+                        ],
                       ],
 
                       // Share Score Button
@@ -208,6 +235,9 @@ class _CreditScoreDetailsScreenState extends State<CreditScoreDetailsScreen>
                             ? null
                             : () async {
                                 await creditProvider.calculateScore();
+                                if (!mounted) return;
+                                final uid = Provider.of<AuthProvider>(this.context, listen: false).currentUser?.id;
+                                if (uid != null) await _loadCrossCheck(uid);
                                 // Reset animation
                                 _animationController.reset();
                                 _scoreAnimation = Tween<double>(
@@ -934,6 +964,49 @@ class _CreditScoreDetailsScreenState extends State<CreditScoreDetailsScreen>
             _buildSummaryRow(
               'Expires',
               DateFormat('MMM dd, yyyy').format(result.expiresAt),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMlCrossCheckCard(MlCrossCheck c) {
+    final color = c.agrees ? AppColors.successGreen : AppColors.warningOrange;
+    final sign = c.differencePoints > 0 ? '+' : '';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(c.agrees ? Icons.check_circle : Icons.warning_amber_rounded, color: color),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    c.agrees
+                        ? 'The ML model agrees with your score'
+                        : 'The ML model differs by more than 50 points',
+                    style: TextStyle(fontWeight: FontWeight.bold, color: color),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _buildSummaryRow('Official score (rule-based)', '${c.ruleBasedScore}'),
+            const Divider(height: 24),
+            _buildSummaryRow('ML prediction', '${c.mlScore}'),
+            const Divider(height: 24),
+            _buildSummaryRow('Difference', '$sign${c.differencePoints} points'),
+            const SizedBox(height: 16),
+            Text(
+              'Your official score comes from the transparent formula above. '
+              'The ML model was trained on synthetic examples of that formula '
+              '(average error ${c.modelMaePoints.toStringAsFixed(1)} points), '
+              'so it checks consistency. It does not predict repayment.',
+              style: TextStyle(color: Colors.grey[600], fontSize: 12),
             ),
           ],
         ),

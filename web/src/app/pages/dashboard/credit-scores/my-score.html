@@ -82,6 +82,42 @@
         </div>
       </div>
     }
+
+    @if (crossCheck(); as cc) {
+      <div class="bg-white rounded-lg border border-gray-200 p-6 mt-6">
+        <div class="flex items-start justify-between gap-4 mb-4">
+          <div>
+            <h2 class="text-sm font-semibold text-gray-700 uppercase tracking-wide">ML cross-check</h2>
+            <p class="text-xs text-gray-500 mt-1">An ML.NET model trained on synthetic profiles labelled by this formula. It checks consistency; the rule-based score above is the official one.</p>
+          </div>
+          <span class="shrink-0 inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold"
+                [class]="agrees(cc) ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'">
+            {{ agrees(cc) ? 'Agrees' : 'Disagrees by more than 50 points' }}
+          </span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <p class="text-xs text-gray-500 uppercase">Rule-based (current data)</p>
+            <p class="text-2xl font-bold text-gray-900">{{ cc.RuleBasedScore }}</p>
+          </div>
+          <div>
+            <p class="text-xs text-gray-500 uppercase">ML prediction</p>
+            <p class="text-2xl font-bold text-gray-900">{{ cc.MlCrossCheckScore }}</p>
+          </div>
+          <div>
+            <p class="text-xs text-gray-500 uppercase">Difference</p>
+            <p class="text-2xl font-bold" [class]="agrees(cc) ? 'text-gray-900' : 'text-amber-700'">
+              {{ cc.DifferencePoints > 0 ? '+' : '' }}{{ cc.DifferencePoints }}
+            </p>
+          </div>
+        </div>
+        <p class="text-xs text-gray-400 mt-4">
+          Model on held-out synthetic data: average error {{ cc.Model.MeanAbsoluteError }} points
+          ({{ cc.Model.MaePercentOfScale }}% of scale), R² {{ cc.Model.RSquared }}.
+          {{ cc.Model.Caveat }}
+        </p>
+      </div>
+    }
   } @else if (noScore) {
     <div class="bg-white rounded-lg border border-gray-200 p-8 text-center">
       <p class="text-gray-400 mb-4">No credit score found for this member.</p>

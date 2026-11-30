@@ -6,6 +6,7 @@ import { CreditScoreDto } from '../contracts/credit-scores/CreditScoreDto';
 import { CreditScoreFactorDto } from '../contracts/credit-scores/CreditScoreFactorDto';
 import { CreditScoreInsightsDto } from '../contracts/credit-scores/CreditScoreInsightsDto';
 import { ScoreExplanationDto } from '../contracts/credit-scores/ScoreExplanationDto';
+import { MlCrossCheckDto } from '../contracts/credit-scores/MlCrossCheckDto';
 
 @Injectable({
   providedIn: 'root',
@@ -25,6 +26,14 @@ export class CreditScoreService {
   getCurrent(userId: number): Promise<CreditScoreDto> {
     return firstValueFrom(this.http.get<CreditScoreDto>(
       Globals.serviceUrl + `credit-scores/${userId}`,
+      { headers: this.contentTypeHeader, withCredentials: true }
+    ));
+  }
+
+  /** Rule-based score vs. the ML.NET model's prediction on the user's current transactions. */
+  getMlCrossCheck(userId: number): Promise<MlCrossCheckDto> {
+    return firstValueFrom(this.http.get<MlCrossCheckDto>(
+      Globals.serviceUrl + `credit-scores/${userId}/ml-crosscheck`,
       { headers: this.contentTypeHeader, withCredentials: true }
     ));
   }

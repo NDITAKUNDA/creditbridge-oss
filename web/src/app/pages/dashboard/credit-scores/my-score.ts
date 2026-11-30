@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, ActivatedRoute } from '@angular/router';
@@ -7,6 +7,7 @@ import { UserService } from '../../../services/user-service';
 import { LoadingService } from '../../../services/loading-service';
 import { ToastService } from '../../../services/toast-service';
 import { CreditScoreDto } from '../../../contracts/credit-scores/CreditScoreDto';
+import { MlCrossCheckDto } from '../../../contracts/credit-scores/MlCrossCheckDto';
 import { UserDto } from '../../../contracts/users/UserDto';
 import { UserSessionInfoDto } from '../../../contracts/auth/UserSessionInfoDto';
 
@@ -24,6 +25,8 @@ export class MyScore implements OnInit {
   private route = inject(ActivatedRoute);
 
   score: CreditScoreDto | null = null;
+  // A signal so the panel renders when the request resolves (the app is zoneless).
+  crossCheck = signal<MlCrossCheckDto | null>(null);
   userId = 0;
   noScore = false;
   allUsers: UserDto[] = [];
@@ -51,9 +54,11 @@ export class MyScore implements OnInit {
     this.loader.show();
     this.noScore = false;
     this.score = null;
+    this.crossCheck.set(null);
     this.creditScoreService.getCurrent(this.userId)
       .then(score => {
         this.score = score;
+        this.loadCrossCheck();
       })
       .catch((err: unknown) => {
         const status = (err as { status?: number })?.status;
@@ -66,6 +71,18 @@ export class MyScore implements OnInit {
       .finally(() => {
         this.loader.hide();
       });
+  }
+
+  /** Optional panel: failures are ignored so the main score still shows. */
+  loadCrossCheck() {
+    const requestedFor = this.userId;
+    this.creditScoreService.getMlCrossCheck(requestedFor)
+      .then(result => { if (this.userId === requestedFor) this.crossCheck.set(result); })
+      .catch(() => this.crossCheck.set(null));
+  }
+
+  agrees(c: MlCrossCheckDto): boolean {
+    return Math.abs(c.DifferencePoints) <= 50;
   }
 
   onUserChange() {
