@@ -1,4 +1,5 @@
-﻿using creditbridgebackend.Classes;
+using Microsoft.AspNetCore.RateLimiting;
+using creditbridgebackend.Classes;
 using creditbridgebackend.DataContracts;
 using creditbridgebackend.DataContracts.User;
 using creditbridgebackend.Models;
@@ -205,6 +206,7 @@ namespace creditbridgebackend.Controllers
         }
 
         [HttpPost("signup")]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
         public async Task<ActionResult<UserDto>> SignUp([FromBody] CreateUserDto dto)
         {
             try

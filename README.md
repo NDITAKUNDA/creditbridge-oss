@@ -136,7 +136,7 @@ cd mobile && flutter pub get && flutter run --dart-define=API_BASE_URL=http://10
 - no real data, pilot or repayment validation
 - no fairness auditing
 - live provider integrations are simulated
-- no rate limiting, and no field-level encryption
+- no field-level encryption, and no per-account lockout (only per-IP rate limiting)
 - short histories are not penalised
 - English only
 - the dashboard has no dedicated lender lookup screen yet; lenders use the API (`/lenders/inquire`), which the dashboard's service layer already wraps

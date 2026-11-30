@@ -1,4 +1,5 @@
-﻿using creditbridgebackend.Classes;
+using Microsoft.AspNetCore.RateLimiting;
+using creditbridgebackend.Classes;
 using creditbridgebackend.DataContracts.Auth;
 using creditbridgebackend.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -28,6 +29,7 @@ namespace creditbridgebackend.Controllers
         }
 
         [HttpPost("login")]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
         public async Task<ActionResult<UserSessionInfoDto>> Login([FromBody] LoginDto request)
         {
             var user = await db.Users
@@ -130,6 +132,7 @@ namespace creditbridgebackend.Controllers
         }
 
         [HttpPost("forgot-password")]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
         public async Task<ActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
         {
             try
@@ -168,6 +171,7 @@ namespace creditbridgebackend.Controllers
         }
 
         [HttpPost("reset-password")]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
         public async Task<ActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
         {
             try

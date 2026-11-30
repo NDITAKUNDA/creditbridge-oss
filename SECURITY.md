@@ -16,7 +16,7 @@ These are known and accepted for a proof of concept. Fix them before any real de
 
 | Area | Limitation |
 |---|---|
-| Authentication | No rate limiting or lockout on `/auth/login` or `/auth/forgot-password`, so brute force is possible. |
+| Authentication | Login, signup and password-reset endpoints are rate-limited **per IP** (10 requests a minute by default; `RateLimiting__AuthPermitLimit`, `RateLimiting__AuthWindowSeconds`). There is no per-account lockout, so a distributed brute-force attack is still possible. Behind a reverse proxy, configure forwarded headers so the limiter sees client IPs. |
 | Password reset | No email service. In `Development` the reset token is returned in the API response for local testing. In other environments it is only logged to the server console. |
 | Data at rest | Personal data (names, phone numbers, ID-document paths) is not encrypted at the field level. |
 | Audit log | Lender staff with `AuditLogs.View` can read the whole audit log, not only their own lender's entries. |

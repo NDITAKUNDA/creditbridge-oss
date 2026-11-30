@@ -50,6 +50,31 @@ builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(optio
 });
 
 builder.Services.AddOpenApi();
+
+// Rate limiting for unauthenticated auth endpoints (login, signup, password reset):
+// a fixed window per client IP. Tune with RateLimiting__AuthPermitLimit / RateLimiting__AuthWindowSeconds.
+builder.Services.AddRateLimiter(options =>
+{
+    var permitLimit = builder.Configuration.GetValue("RateLimiting:AuthPermitLimit", 10);
+    var window = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:AuthWindowSeconds", 60));
+
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(RateLimitPolicies.Auth, httpContext =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitLimit,
+                Window = window,
+                QueueLimit = 0
+            }));
+    options.OnRejected = async (context, token) =>
+    {
+        context.HttpContext.Response.Headers.RetryAfter = ((int)window.TotalSeconds).ToString();
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new { message = "Too many attempts. Please wait a minute and try again." }, token);
+    };
+});
 builder.Services.AddMemoryCache();
 
 builder.Services.AddDbContext<dbContext>(options =>
@@ -158,6 +183,7 @@ if (app.Environment.IsDevelopment())
 _ = app.Services.GetRequiredService<IMLCreditScoringService>();
 
 app.UseCors(MyAllowSpecificOrigins);
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
